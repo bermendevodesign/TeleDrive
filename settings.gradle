@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'GitHubProjects'
+rootProject.name = 'TeleDrive'
 include ':app'
