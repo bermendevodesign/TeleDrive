@@ -55,7 +55,7 @@
     <path android:fillColor="#4ADE80" android:pathData="M80,64.4a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0z" />
 
     <!-- Document flying in the middle -->
-    <group android:rotate="-12" android:pivotX="54" android:pivotY="42">
+    <group android:rotation="-12" android:pivotX="54" android:pivotY="42">
         <path android:fillColor="#FFFFFF" android:strokeColor="#93C5FD" android:strokeWidth="0.9"
             android:pathData="M47,30 h9 l6,6 v13 a2,2 0 0,1 -2,2 h-13 a2,2 0 0,1 -2,-2 v-17 a2,2 0 0,1 2,-2 z" />
         <path android:fillColor="#93C5FD"
