@@ -3,6 +3,7 @@ package com.bermendevodesign.teledrive.worker
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.ForegroundInfo
@@ -20,7 +21,14 @@ object WorkerNotif {
             .setOngoing(true)
             .setSilent(true)
             .build()
-        return ForegroundInfo(notificationId, notification)
+        // Android 14+/15 requires an explicit FGS type when targetSdk >= 34.
+        // Using FOREGROUND_SERVICE_TYPE_NONE crashes SystemForegroundService with
+        // InvalidForegroundServiceTypeException as soon as a transfer starts.
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            ForegroundInfo(notificationId, notification)
+        }
     }
 
     private fun ensureChannel(context: Context) {
