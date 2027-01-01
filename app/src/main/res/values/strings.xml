@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">GitHub Projects</string>
+    <string name="subtitle">Built with GitHub Actions</string>
+    <string name="tap_count_initial">Taps: 0</string>
+    <string name="tap_count">Taps: %1$d</string>
+    <string name="button_label">Tap me</string>
+    <string name="toast_message">Built by GitHub Actions!</string>
+</resources>
