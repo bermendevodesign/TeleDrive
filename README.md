@@ -45,7 +45,7 @@ No real token or channel ID is hardcoded. Credentials are stored only in `Encryp
 - Virtual folders, All Files, Recent view, grid/list toggle, search, file-type filters.
 - Multi-file upload via Storage Access Framework (`OpenMultipleDocuments`), per-file + overall queue progress, cancel via WorkManager, retry on failure.
 - Download to app storage, mark available offline, open/share externally via `FileProvider`.
-- Preview images/text/media where supported by installed apps; rename/move in the local Room index; delete locally or also delete the Telegram message.
+- **Built-in file reader:** tap any file to open it inside TeleDrive (on-demand download + local cache) — PDF pages with zoom and page navigation, images with pinch-to-zoom, selectable text/code/JSON/CSV, audio player, video player, and ZIP entry listing. Tapping a file's action menu also offers "Read in TeleDrive" and "Open with another app". Rename/move in the local Room index; delete locally or also delete the Telegram message.
 - Background, reliable chunked/streamed transfers via `WorkManager` with network constraints and foreground notification.
 
 ## Build with GitHub Actions

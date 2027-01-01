@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -90,6 +91,7 @@ fun BrowserScreen(
     viewModel: BrowserViewModel,
     onOpenFolder: (DriveFolder) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenViewer: (DriveFile) -> Unit,
     onBack: () -> Unit,
     isRoot: Boolean,
 ) {
@@ -172,12 +174,12 @@ fun BrowserScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(folders, key = { "folder-${it.id}" }) { folder -> FolderGridItem(folder) { onOpenFolder(folder) } }
-                    items(files, key = { "file-${it.id}" }) { file -> FileGridItem(file, onClick = { selectedFile = file }, onLongClick = { selectedFile = file }) }
+                    items(files, key = { "file-${it.id}" }) { file -> FileGridItem(file, onClick = { onOpenViewer(file) }, onLongClick = { selectedFile = file }) }
                 }
             } else {
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(folders, key = { "folder-${it.id}" }) { folder -> FolderListItem(folder) { onOpenFolder(folder) } }
-                    items(files, key = { "file-${it.id}" }) { file -> FileListItem(file, onClick = { selectedFile = file }, onLongClick = { selectedFile = file }) }
+                    items(files, key = { "file-${it.id}" }) { file -> FileListItem(file, onClick = { onOpenViewer(file) }, onLongClick = { selectedFile = file }) }
                 }
             }
         }
@@ -225,6 +227,7 @@ fun BrowserScreen(
             onDismiss = { selectedFile = null },
             onDownload = { viewModel.enqueueDownload(context, sheetFile, offline = false); selectedFile = null },
             onOffline = { viewModel.enqueueDownload(context, sheetFile, offline = true); selectedFile = null },
+            onReadInApp = { onOpenViewer(sheetFile); selectedFile = null },
             onOpen = { openFile(context, sheetFile) },
             onShare = { shareFile(context, sheetFile) },
             onRename = { renameTarget = sheetFile; selectedFile = null },
@@ -356,6 +359,7 @@ private fun FileActionsSheet(
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
     onOffline: () -> Unit,
+    onReadInApp: () -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
@@ -369,7 +373,8 @@ private fun FileActionsSheet(
             Spacer(Modifier.height(8.dp))
             ActionRow(Icons.Default.Download, "Download") { onDownload() }
             ActionRow(Icons.Default.Download, "Download & mark offline") { onOffline() }
-            ActionRow(Icons.AutoMirrored.Filled.InsertDriveFile, "Open / preview") { onOpen() }
+            ActionRow(Icons.AutoMirrored.Filled.InsertDriveFile, "Read in TeleDrive") { onReadInApp() }
+            ActionRow(Icons.Default.OpenInNew, "Open with another app") { onOpen() }
             ActionRow(Icons.Default.Share, "Share / export") { onShare() }
             ActionRow(Icons.Default.Edit, "Rename") { onRename() }
             ActionRow(Icons.Default.DriveFileMove, "Move to folder") { onMove() }

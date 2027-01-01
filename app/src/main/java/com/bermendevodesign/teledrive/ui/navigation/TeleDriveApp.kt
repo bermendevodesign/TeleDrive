@@ -15,11 +15,15 @@ import com.bermendevodesign.teledrive.ui.screens.browser.BrowserViewModel
 import com.bermendevodesign.teledrive.ui.screens.settings.SettingsScreen
 import com.bermendevodesign.teledrive.ui.screens.setup.SetupScreen
 import com.bermendevodesign.teledrive.ui.screens.setup.SetupViewModel
+import com.bermendevodesign.teledrive.ui.screens.viewer.ViewerScreen
 
 object Routes {
     const val SETUP = "setup"
     const val BROWSER = "browser?folderId={folderId}&folderName={folderName}"
+    const val VIEWER = "viewer?fileId={fileId}"
     const val SETTINGS = "settings"
+
+    fun viewer(fileId: Long): String = "viewer?fileId=$fileId"
 
     fun browser(folderId: Long? = null, folderName: String? = null): String {
         val id = folderId?.toString() ?: "-1"
@@ -66,8 +70,21 @@ fun TeleDriveApp(repository: TeleDriveRepository) {
                 viewModel = vm,
                 onOpenFolder = { folder -> nav.navigate(Routes.browser(folder.id, folder.name)) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenViewer = { file -> nav.navigate(Routes.viewer(file.id)) },
                 onBack = { if (!nav.popBackStack()) nav.navigate(Routes.SETUP) },
                 isRoot = folderId == null,
+            )
+        }
+
+        composable(
+            route = Routes.VIEWER,
+            arguments = listOf(navArgument("fileId") { type = NavType.LongType }),
+        ) { backStack ->
+            val fileId = backStack.arguments?.getLong("fileId") ?: -1L
+            ViewerScreen(
+                repository = repository,
+                fileId = fileId,
+                onBack = { nav.popBackStack() },
             )
         }
 
