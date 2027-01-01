@@ -68,15 +68,17 @@ class BrowserViewModel(
         val error: String?,
     )
 
-    private val bits = combine(query, filter, layout, busy, message) { q, f, l, b, msg ->
-        arrayOf<Any?>(q, f, l, b, msg)
-    }.combine(error) { arr, err ->
-        UiBits(arr[0] as String, arr[1] as BrowserFilter, arr[2] as BrowserLayout, arr[3] as Boolean, arr[4] as String?, err)
+    private val bits = combine(
+        combine(
+            combine(query, filter) { q, f -> Pair(q, f) },
+            combine(layout, busy) { l, b -> Pair(l, b) },
+        ) { qf, lb -> Quadruple(qf.first, qf.second, lb.first, lb.second) },
+        combine(message, error) { m, e -> Pair(m, e) },
+    ) { qlb, me ->
+        UiBits(qlb.first, qlb.second, qlb.third, qlb.fourth, me.first, me.second)
     }
 
-    private val dataBits = combine(repo.observeFolders(), repo.observeAllFiles(), repo.observeTransfers(), repo.observeQuota()) { folders, allFiles, transfers, quota ->
-        Quad(folders, allFiles, transfers, quota)
-    }
+    private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
     private data class Quad(
         val folders: List<DriveFolder>,
@@ -84,6 +86,11 @@ class BrowserViewModel(
         val transfers: List<TransferTask>,
         val quota: com.bermendevodesign.teledrive.domain.model.StorageQuotaHint,
     )
+
+    private val dataBits = combine(
+        combine(repo.observeFolders(), repo.observeAllFiles()) { folders, files -> Pair(folders, files) },
+        combine(repo.observeTransfers(), repo.observeQuota()) { transfers, quota -> Pair(transfers, quota) },
+    ) { fa, tq -> Quad(fa.first, fa.second, tq.first, tq.second) }
 
     val ui: StateFlow<BrowserUiState> = combine(dataBits, bits) { d, b ->
         val folders = d.folders
