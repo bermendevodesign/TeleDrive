@@ -36,6 +36,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
@@ -353,7 +355,7 @@ private fun VideoViewer(file: File) {
                 setOnPreparedListener { start() }
             }
         },
-        modifier = Modifier.fillMaxSize().background(Color.BLACK),
+        modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
     )
 }
 
@@ -409,7 +411,7 @@ private fun AudioViewer(file: File) {
                 modifier = Modifier.size(72.dp),
             ) {
                 Icon(
-                    if (playing) androidx.compose.material.icons.Icons.Default.Pause else androidx.compose.material.icons.Icons.Default.PlayArrow,
+                    if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (playing) "Pause" else "Play",
                     modifier = Modifier.size(48.dp),
                 )
