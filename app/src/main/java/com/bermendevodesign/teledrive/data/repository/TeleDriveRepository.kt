@@ -132,4 +132,26 @@ class TeleDriveRepository(
 
     fun cacheDir(): File = File(context.cacheDir, "downloads").apply { mkdirs() }
     fun offlineDir(): File = File(context.filesDir, "offline").apply { mkdirs() }
+
+    /**
+     * Copies a SAF-picked document into app cache while the picker's temporary read
+     * permission is still valid, so WorkManager can read it reliably in the background.
+     */
+    fun stageUpload(context: Context, uri: Uri, name: String): File? {
+        val dir = File(context.cacheDir, "staged_uploads").apply { mkdirs() }
+        val safe = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "upload" }
+        val target = File(dir, "${System.currentTimeMillis()}_$safe")
+        return try {
+            val stream = context.contentResolver.openInputStream(uri) ?: return null
+            stream.use { input -> target.outputStream().use { out -> input.copyTo(out, 8192) } }
+            if (target.length() == 0L && resolveSize(uri) > 0L) {
+                target.delete()
+                return null
+            }
+            target
+        } catch (e: Exception) {
+            target.delete()
+            null
+        }
+    }
 }

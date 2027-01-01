@@ -1,6 +1,7 @@
 package com.bermendevodesign.teledrive.ui.screens.browser
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -25,8 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class BrowserFilter { ALL, RECENT, IMAGES, VIDEOS, DOCUMENTS, ARCHIVES, AUDIO, OTHER }
 enum class BrowserLayout { GRID, LIST }
@@ -164,10 +167,23 @@ class BrowserViewModel(
         val wm = WorkManager.getInstance(context)
         viewModelScope.launch {
             var queued = 0
+            var failed = 0
             for (uri in uris) {
                 val name = repo.resolveDisplayName(uri)
                 val mime = repo.resolveMime(uri, name)
-                val size = repo.resolveSize(uri)
+                // Ask for a persistable read grant when the provider permits it.
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                // Stage a local copy immediately while picker permission is active.
+                val staged = withContext(Dispatchers.IO) { repo.stageUpload(context, uri, name) }
+                if (staged == null) {
+                    failed++
+                    continue
+                }
+                val size = staged.length()
                 val transferId = repo.createTransfer(
                     TransferTask(
                         localUri = uri.toString(),
@@ -180,6 +196,7 @@ class BrowserViewModel(
                     )
                 )
                 val data = Data.Builder()
+                    .putString(UploadWorker.KEY_PATH, staged.absolutePath)
                     .putString(UploadWorker.KEY_URI, uri.toString())
                     .putString(UploadWorker.KEY_NAME, name)
                     .putString(UploadWorker.KEY_MIME, mime)
@@ -195,7 +212,11 @@ class BrowserViewModel(
                 wm.enqueueUniqueWork("upload_$transferId", ExistingWorkPolicy.KEEP, req)
                 queued++
             }
-            message.value = if (queued == 1) "Upload queued" else "$queued uploads queued"
+            when {
+                failed > 0 -> error.value = "$failed file(s) could not be read from storage; the rest were queued."
+                queued == 1 -> message.value = "Upload queued"
+                else -> message.value = "$queued uploads queued"
+            }
         }
     }
 

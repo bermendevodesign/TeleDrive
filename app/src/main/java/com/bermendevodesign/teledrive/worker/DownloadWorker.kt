@@ -10,6 +10,11 @@ import com.bermendevodesign.teledrive.domain.model.AppResult
 import com.bermendevodesign.teledrive.domain.model.TransferDirection
 import com.bermendevodesign.teledrive.domain.model.TransferStatus
 import com.bermendevodesign.teledrive.domain.model.TransferTask
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.io.File
 
 class DownloadWorker(
@@ -47,15 +52,28 @@ class DownloadWorker(
         setForegroundSafe(driveFile.name)
 
         val target = resolveTarget(driveFile.name, inputData.getBoolean(KEY_OFFLINE, false), repo)
-        val result = repo.telegram.downloadFile(
-            config = repo.configStore.read(),
-            fileId = telegramFileId,
-            destination = target,
-            onProgress = { read, total ->
-                val p = if (total > 0) (read.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                try { kotlinx.coroutines.runBlocking { update(TransferStatus.DOWNLOADING, p, read) } } catch (_: Exception) {}
+        val bytesRead = java.util.concurrent.atomic.AtomicLong(0L)
+        val expectedSize = driveFile.sizeBytes
+        val result = kotlinx.coroutines.coroutineScope {
+            val poller = launch {
+                while (isActive) {
+                    delay(300)
+                    val read = bytesRead.get()
+                    val p = if (expectedSize > 0) (read.toFloat() / expectedSize.toFloat()).coerceIn(0f, 1f) else 0f
+                    update(TransferStatus.DOWNLOADING, p, read)
+                }
             }
-        )
+            try {
+                repo.telegram.downloadFile(
+                    config = repo.configStore.read(),
+                    fileId = telegramFileId,
+                    destination = target,
+                    onProgress = { read, _ -> bytesRead.set(read) },
+                )
+            } finally {
+                poller.cancel()
+            }
+        }
 
         return when (result) {
             is AppResult.Success -> {
